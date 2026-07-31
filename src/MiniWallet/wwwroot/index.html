@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Wallet</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; min-height: 100vh; }
+        
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px 40px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header h1 { font-size: 24px; font-weight: 600; }
+        .header p { opacity: 0.8; margin-top: 4px; font-size: 14px; }
+
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        
+        .tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+        .tab { padding: 10px 20px; border: none; background: white; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; color: #555; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: all 0.2s; }
+        .tab:hover { background: #667eea; color: white; }
+        .tab.active { background: #667eea; color: white; }
+
+        .panel { display: none; background: white; border-radius: 12px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .panel.active { display: block; }
+        .panel h2 { font-size: 20px; margin-bottom: 20px; color: #333; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 500; color: #555; font-size: 14px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; transition: border-color 0.2s; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: #667eea; }
+
+        .btn { padding: 12px 24px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5a6fd6; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-info { background: #17a2b8; color: white; }
+
+        .result { margin-top: 20px; padding: 16px; border-radius: 8px; font-size: 13px; font-family: 'Consolas', monospace; white-space: pre-wrap; word-break: break-all; max-height: 400px; overflow-y: auto; }
+        .result.success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .result.error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .result.info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+
+        .wallet-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+        .wallet-card .balance { font-size: 32px; font-weight: 700; margin: 10px 0; }
+        .wallet-card .label { opacity: 0.8; font-size: 13px; }
+        .wallet-card .name { font-size: 18px; font-weight: 600; }
+
+        .txn-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px; }
+        .txn-table th { background: #f8f9fa; padding: 10px; text-align: left; border-bottom: 2px solid #dee2e6; }
+        .txn-table td { padding: 10px; border-bottom: 1px solid #eee; }
+        .txn-table tr:hover { background: #f8f9fa; }
+        .badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .badge-credit { background: #d4edda; color: #155724; }
+        .badge-debit { background: #f8d7da; color: #721c24; }
+        .badge-transfer { background: #d1ecf1; color: #0c5460; }
+
+        .hidden { display: none; }
+        .loading { opacity: 0.6; pointer-events: none; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Mini Wallet System</h1>
+        <p>Create wallets, send money, and track transactions</p>
+    </div>
+
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" onclick="showPanel('create')">Create Wallet</button>
+            <button class="tab" onclick="showPanel('credit')">Credit</button>
+            <button class="tab" onclick="showPanel('debit')">Debit</button>
+            <button class="tab" onclick="showPanel('transfer')">Transfer</button>
+            <button class="tab" onclick="showPanel('balance')">Balance</button>
+            <button class="tab" onclick="showPanel('history')">Transactions</button>
+        </div>
+
+        <!-- CREATE WALLET -->
+        <div id="panel-create" class="panel active">
+            <h2>Create New Wallet</h2>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="create-name" placeholder="John Doe">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="create-email" placeholder="john@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Mobile Number</label>
+                    <input type="text" id="create-mobile" placeholder="+919876543210">
+                </div>
+                <div class="form-group">
+                    <label>Initial Balance (optional)</label>
+                    <input type="number" id="create-balance" placeholder="0" min="0" step="0.01">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="createWallet()">Create Wallet</button>
+            <div id="result-create" class="result hidden"></div>
+        </div>
+
+        <!-- CREDIT -->
+        <div id="panel-credit" class="panel">
+            <h2>Credit Money</h2>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Wallet ID</label>
+                    <input type="text" id="credit-wallet" placeholder="Paste wallet ID here">
+                </div>
+                <div class="form-group">
+                    <label>Amount</label>
+                    <input type="number" id="credit-amount" placeholder="500" min="0.01" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Reference ID (unique)</label>
+                    <input type="text" id="credit-ref" placeholder="CR-001">
+                </div>
+            </div>
+            <button class="btn btn-success" onclick="creditWallet()">Credit</button>
+            <div id="result-credit" class="result hidden"></div>
+        </div>
+
+        <!-- DEBIT -->
+        <div id="panel-debit" class="panel">
+            <h2>Debit Money</h2>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Wallet ID</label>
+                    <input type="text" id="debit-wallet" placeholder="Paste wallet ID here">
+                </div>
+                <div class="form-group">
+                    <label>Amount</label>
+                    <input type="number" id="debit-amount" placeholder="200" min="0.01" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Reference ID (unique)</label>
+                    <input type="text" id="debit-ref" placeholder="DB-001">
+                </div>
+            </div>
+            <button class="btn btn-danger" onclick="debitWallet()">Debit</button>
+            <div id="result-debit" class="result hidden"></div>
+        </div>
+
+        <!-- TRANSFER -->
+        <div id="panel-transfer" class="panel">
+            <h2>Wallet-to-Wallet Transfer</h2>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>From Wallet ID</label>
+                    <input type="text" id="transfer-from" placeholder="Sender wallet ID">
+                </div>
+                <div class="form-group">
+                    <label>To Wallet ID</label>
+                    <input type="text" id="transfer-to" placeholder="Receiver wallet ID">
+                </div>
+                <div class="form-group">
+                    <label>Amount</label>
+                    <input type="number" id="transfer-amount" placeholder="300" min="0.01" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Reference ID (unique)</label>
+                    <input type="text" id="transfer-ref" placeholder="TRF-001">
+                </div>
+            </div>
+            <button class="btn btn-info" onclick="transferMoney()">Transfer</button>
+            <div id="result-transfer" class="result hidden"></div>
+        </div>
+
+        <!-- BALANCE -->
+        <div id="panel-balance" class="panel">
+            <h2>Check Balance</h2>
+            <div class="form-group">
+                <label>Wallet ID</label>
+                <input type="text" id="balance-wallet" placeholder="Paste wallet ID here">
+            </div>
+            <button class="btn btn-primary" onclick="getBalance()">Check Balance</button>
+            <div id="balance-card" class="wallet-card hidden">
+                <div class="label">WALLET BALANCE</div>
+                <div class="balance" id="balance-amount">$0.00</div>
+                <div class="name" id="balance-name">-</div>
+                <div class="label" id="balance-updated">Last updated: -</div>
+            </div>
+            <div id="result-balance" class="result hidden"></div>
+        </div>
+
+        <!-- TRANSACTION HISTORY -->
+        <div id="panel-history" class="panel">
+            <h2>Transaction History</h2>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Wallet ID</label>
+                    <input type="text" id="history-wallet" placeholder="Paste wallet ID here">
+                </div>
+                <div class="form-group">
+                    <label>Type (optional)</label>
+                    <select id="history-type">
+                        <option value="">All</option>
+                        <option value="Credit">Credit</option>
+                        <option value="Debit">Debit</option>
+                        <option value="TransferIn">Transfer In</option>
+                        <option value="TransferOut">Transfer Out</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>From Date (optional)</label>
+                    <input type="date" id="history-from">
+                </div>
+                <div class="form-group">
+                    <label>To Date (optional)</label>
+                    <input type="date" id="history-to">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="getHistory()">Load Transactions</button>
+            <div id="history-table-container" class="hidden">
+                <table class="txn-table">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Before</th>
+                            <th>After</th>
+                            <th>Reference</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-tbody"></tbody>
+                </table>
+            </div>
+            <div id="result-history" class="result hidden"></div>
+        </div>
+    </div>
+
+    <script>
+        const API = '';
+
+        function showPanel(name) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('panel-' + name).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function showResult(id, data, isError) {
+            const el = document.getElementById(id);
+            el.className = 'result ' + (isError ? 'error' : 'success');
+            el.textContent = JSON.stringify(data, null, 2);
+        }
+
+        async function apiCall(url, method, body) {
+            const options = { method, headers: { 'Content-Type': 'application/json' } };
+            if (body) options.body = JSON.stringify(body);
+            const res = await fetch(API + url, options);
+            const data = await res.json();
+            return { data, ok: res.ok };
+        }
+
+        async function createWallet() {
+            const body = {
+                name: document.getElementById('create-name').value,
+                email: document.getElementById('create-email').value,
+                mobileNumber: document.getElementById('create-mobile').value,
+                initialBalance: parseFloat(document.getElementById('create-balance').value) || 0
+            };
+            const { data, ok } = await apiCall('/api/wallets', 'POST', body);
+            showResult('result-create', data, !ok);
+        }
+
+        async function creditWallet() {
+            const walletId = document.getElementById('credit-wallet').value;
+            const body = {
+                amount: parseFloat(document.getElementById('credit-amount').value),
+                referenceId: document.getElementById('credit-ref').value
+            };
+            const { data, ok } = await apiCall(`/api/wallets/${walletId}/credit`, 'POST', body);
+            showResult('result-credit', data, !ok);
+        }
+
+        async function debitWallet() {
+            const walletId = document.getElementById('debit-wallet').value;
+            const body = {
+                amount: parseFloat(document.getElementById('debit-amount').value),
+                referenceId: document.getElementById('debit-ref').value
+            };
+            const { data, ok } = await apiCall(`/api/wallets/${walletId}/debit`, 'POST', body);
+            showResult('result-debit', data, !ok);
+        }
+
+        async function transferMoney() {
+            const body = {
+                fromWalletId: document.getElementById('transfer-from').value,
+                toWalletId: document.getElementById('transfer-to').value,
+                amount: parseFloat(document.getElementById('transfer-amount').value),
+                referenceId: document.getElementById('transfer-ref').value
+            };
+            const { data, ok } = await apiCall('/api/wallets/transfer', 'POST', body);
+            showResult('result-transfer', data, !ok);
+        }
+
+        async function getBalance() {
+            const walletId = document.getElementById('balance-wallet').value;
+            const { data, ok } = await apiCall(`/api/wallets/${walletId}/balance`, 'GET');
+            
+            if (ok && data.success) {
+                const card = document.getElementById('balance-card');
+                card.classList.remove('hidden');
+                document.getElementById('balance-amount').textContent = '\u20B9 ' + data.data.currentBalance.toFixed(2);
+                document.getElementById('balance-name').textContent = data.data.userName;
+                document.getElementById('balance-updated').textContent = 'Last updated: ' + new Date(data.data.lastUpdated).toLocaleString();
+                document.getElementById('result-balance').className = 'result hidden';
+            } else {
+                document.getElementById('balance-card').classList.add('hidden');
+                showResult('result-balance', data, true);
+            }
+        }
+
+        async function getHistory() {
+            const walletId = document.getElementById('history-wallet').value;
+            const type = document.getElementById('history-type').value;
+            const from = document.getElementById('history-from').value;
+            const to = document.getElementById('history-to').value;
+
+            let url = `/api/wallets/${walletId}/transactions?pageNumber=1&pageSize=50`;
+            if (type) url += `&type=${type}`;
+            if (from) url += `&fromDate=${from}`;
+            if (to) url += `&toDate=${to}`;
+
+            const { data, ok } = await apiCall(url, 'GET');
+
+            if (ok && data.success) {
+                const container = document.getElementById('history-table-container');
+                const tbody = document.getElementById('history-tbody');
+                tbody.innerHTML = '';
+
+                data.data.data.forEach(txn => {
+                    const badgeClass = txn.type.includes('Credit') || txn.type === 'TransferIn' ? 'badge-credit' : 
+                                       txn.type.includes('Debit') || txn.type === 'TransferOut' ? 'badge-debit' : 'badge-transfer';
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><span class="badge ${badgeClass}">${txn.type}</span></td>
+                            <td>\u20B9 ${txn.amount.toFixed(2)}</td>
+                            <td>\u20B9 ${txn.balanceBefore.toFixed(2)}</td>
+                            <td>\u20B9 ${txn.balanceAfter.toFixed(2)}</td>
+                            <td>${txn.referenceId}</td>
+                            <td>${new Date(txn.createdAt).toLocaleString()}</td>
+                        </tr>
+                    `;
+                });
+
+                container.classList.remove('hidden');
+                document.getElementById('result-history').className = 'result hidden';
+            } else {
+                document.getElementById('history-table-container').classList.add('hidden');
+                showResult('result-history', data, true);
+            }
+        }
+    </script>
+</body>
+</html>
